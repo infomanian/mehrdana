@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { requireSession } from "@/lib/auth";
 import { MESSAGE_PAGE_SIZE } from "@/lib/chat";
-import type { Conversation, DmMessage, IncomingRequest } from "@/lib/networking";
+import { buildUnreadCountMap, type Conversation, type DmMessage, type DmUnreadCount, type IncomingRequest } from "@/lib/networking";
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
@@ -50,24 +50,32 @@ export default async function DmThreadPage({
     );
   }
 
-  const [partnerResult, messagesResult, profileResult, conversationsResult, requestsResult] =
-    await Promise.all([
-      supabase.rpc("get_connection_partner", { p_connection_id: connectionId }),
-      supabase.rpc("get_direct_messages", {
-        p_connection_id: connectionId,
-        p_before: null,
-        p_limit: MESSAGE_PAGE_SIZE,
-      }),
-      supabase.from("profiles").select("full_name, avatar_url").eq("id", user.id).maybeSingle(),
-      supabase.rpc("get_conversations"),
-      supabase.rpc("get_incoming_requests"),
-    ]);
+  const [
+    partnerResult,
+    messagesResult,
+    profileResult,
+    conversationsResult,
+    requestsResult,
+    unreadResult,
+  ] = await Promise.all([
+    supabase.rpc("get_connection_partner", { p_connection_id: connectionId }),
+    supabase.rpc("get_direct_messages", {
+      p_connection_id: connectionId,
+      p_before: null,
+      p_limit: MESSAGE_PAGE_SIZE,
+    }),
+    supabase.from("profiles").select("full_name, avatar_url").eq("id", user.id).maybeSingle(),
+    supabase.rpc("get_conversations"),
+    supabase.rpc("get_incoming_requests"),
+    supabase.rpc("get_dm_unread_counts"),
+  ]);
 
   const partner = partnerResult.data?.[0] ?? null;
   const messages = (messagesResult.data ?? []) as DmMessage[];
   const profile = profileResult.data;
   const conversations = (conversationsResult.data ?? []) as Conversation[];
   const requests = (requestsResult.data ?? []) as IncomingRequest[];
+  const unreadCounts = buildUnreadCountMap((unreadResult.data ?? []) as DmUnreadCount[]);
 
   return (
     <section className="py-6 sm:py-8">
@@ -79,6 +87,7 @@ export default async function DmThreadPage({
                 conversations={conversations}
                 requests={requests}
                 activeConnectionId={connectionId}
+                unreadCounts={unreadCounts}
               />
             </div>
 

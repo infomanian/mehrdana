@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { ChatIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { formatEventTime } from "@/lib/format";
+import { formatEventTime, formatNumber } from "@/lib/format";
 import type { Conversation, IncomingRequest } from "@/lib/networking";
 
 /**
@@ -18,10 +18,12 @@ export function MessengerSidebar({
   conversations,
   requests,
   activeConnectionId,
+  unreadCounts,
 }: {
   conversations: Conversation[];
   requests: IncomingRequest[];
   activeConnectionId?: string;
+  unreadCounts?: Record<string, number>;
 }) {
   return (
     <aside className="space-y-3">
@@ -81,6 +83,10 @@ export function MessengerSidebar({
           <ul className="divide-y divide-line">
             {conversations.map((conversation) => {
               const active = conversation.connection_id === activeConnectionId;
+              const unread =
+                conversation.connection_id === activeConnectionId
+                  ? 0
+                  : (unreadCounts?.[conversation.connection_id] ?? 0);
               return (
                 <li key={conversation.connection_id}>
                   <Link
@@ -100,15 +106,27 @@ export function MessengerSidebar({
                       <p className="truncate text-xs font-bold text-navy">
                         {conversation.other_name ?? "عضو مهر دانا"}
                       </p>
-                      <p className="truncate text-[11px] text-ink-muted">
+                      <p
+                        className={cn(
+                          "truncate text-[11px]",
+                          unread > 0 ? "font-medium text-ink" : "text-ink-muted",
+                        )}
+                      >
                         {conversation.last_message ?? "گفتگو را شروع کنید"}
                       </p>
                     </div>
-                    {conversation.last_message_at ? (
-                      <time className="shrink-0 text-[10px] text-ink-muted">
-                        {formatEventTime(conversation.last_message_at)}
-                      </time>
-                    ) : null}
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {unread > 0 ? (
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] leading-5 font-bold text-white">
+                          {formatNumber(unread)}
+                        </span>
+                      ) : null}
+                      {conversation.last_message_at ? (
+                        <time className="text-[10px] text-ink-muted">
+                          {formatEventTime(conversation.last_message_at)}
+                        </time>
+                      ) : null}
+                    </div>
                   </Link>
                 </li>
               );

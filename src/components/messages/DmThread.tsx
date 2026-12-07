@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-import { blockDmUser, loadOlderDmMessages } from "@/app/messages/actions";
+import { blockDmUser, loadOlderDmMessages, markConversationRead } from "@/app/messages/actions";
+import { refreshUnreadMessages } from "@/components/layout/use-unread-messages";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -57,6 +58,9 @@ export function DmThread({
     name: currentUserName,
     avatar: currentUserAvatar,
   });
+  const lastCreatedAtRef = useRef<string>(
+    initialMessages[0]?.created_at ?? new Date(0).toISOString(),
+  );
 
   useEffect(() => {
     if (nearBottomRef.current) endRef.current?.scrollIntoView({ block: "end" });
@@ -88,8 +92,22 @@ export function DmThread({
   }
 
   function append(message: DmMessage) {
+    if (message.created_at > lastCreatedAtRef.current) {
+      lastCreatedAtRef.current = message.created_at;
+    }
     setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
   }
+
+  // Marks the thread as read once it settles (on open and after each incoming
+  // message). The delay debounces a burst of Realtime events into one write and
+  // clears the header badge without a manual refresh.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void markConversationRead(connectionId).then(() => refreshUnreadMessages());
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [connectionId, messages.length]);
 
   useEffect(() => {
     const supabase = getBrowserClient();
@@ -124,6 +142,58 @@ export function DmThread({
 
     return () => {
       supabase.removeChannel(channel);
+    };
+  }, [connectionId]);
+
+  // Realtime can miss an event (background tab, dropped socket), so the newest
+  // rows are also pulled on a timer. append() dedupes by message id.
+  useEffect(() => {
+    const supabase = getBrowserClient();
+    if (!supabase) return;
+    const client = supabase;
+
+    let cancelled = false;
+
+    async function pull() {
+      if (document.hidden) return;
+
+      const { data } = await client
+        .from("direct_messages")
+        .select("id, connection_id, sender_id, content, created_at")
+        .eq("connection_id", connectionId)
+        .gte("created_at", lastCreatedAtRef.current)
+        .order("created_at", { ascending: true })
+        .limit(50);
+
+      if (cancelled || !data) return;
+
+      for (const row of data as RawDm[]) {
+        if (row.sender_id === currentUserRef.current.id) {
+          append({
+            ...row,
+            sender_name: currentUserRef.current.name,
+            sender_avatar: currentUserRef.current.avatar,
+          });
+        } else {
+          const profile = await fetchProfile(row.sender_id);
+          if (cancelled) return;
+          append({ ...row, sender_name: profile.name, sender_avatar: profile.avatar });
+        }
+      }
+    }
+
+    const timer = setInterval(() => void pull(), 8_000);
+
+    function onVisible() {
+      if (!document.hidden) void pull();
+    }
+
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [connectionId]);
 

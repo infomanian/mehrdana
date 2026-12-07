@@ -7,6 +7,7 @@ import { BrandMark } from "@/components/ui/icons";
 import { getSessionUser } from "@/lib/auth";
 import { headerNav, siteConfig } from "@/lib/site";
 
+import { MessagesButton } from "./MessagesButton";
 import { UserMenu } from "./UserMenu";
 
 export function SiteHeader() {
@@ -74,7 +75,12 @@ async function HeaderAuth() {
     );
   }
 
-  return <UserMenu email={user.email} />;
+  return (
+    <div className="flex items-center gap-2">
+      <MessagesButton />
+      <UserMenu email={user.email} />
+    </div>
+  );
 }
 
 /** Same footprint as the final controls, so nothing jumps when auth resolves. */

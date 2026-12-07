@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { ChatIcon } from "@/components/ui/icons";
 import { requireSession } from "@/lib/auth";
-import type { Conversation, IncomingRequest } from "@/lib/networking";
+import { buildUnreadCountMap, type Conversation, type DmUnreadCount, type IncomingRequest } from "@/lib/networking";
 
 export const metadata: Metadata = {
   title: "پیام‌رسان",
@@ -15,13 +15,15 @@ export const metadata: Metadata = {
 export default async function MessagesPage() {
   const { supabase } = await requireSession("/messages");
 
-  const [conversationsResult, requestsResult] = await Promise.all([
+  const [conversationsResult, requestsResult, unreadResult] = await Promise.all([
     supabase.rpc("get_conversations"),
     supabase.rpc("get_incoming_requests"),
+    supabase.rpc("get_dm_unread_counts"),
   ]);
 
   const conversations = (conversationsResult.data ?? []) as Conversation[];
   const requests = (requestsResult.data ?? []) as IncomingRequest[];
+  const unreadCounts = buildUnreadCountMap((unreadResult.data ?? []) as DmUnreadCount[]);
 
   return (
     <section className="py-6 sm:py-8">
@@ -34,7 +36,11 @@ export default async function MessagesPage() {
           </p>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-[20rem_1fr] lg:items-start">
-            <MessengerSidebar conversations={conversations} requests={requests} />
+            <MessengerSidebar
+              conversations={conversations}
+              requests={requests}
+              unreadCounts={unreadCounts}
+            />
 
             <Card className="hidden min-h-[24rem] flex-col items-center justify-center p-10 text-center lg:flex">
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-navy/8 text-navy">
