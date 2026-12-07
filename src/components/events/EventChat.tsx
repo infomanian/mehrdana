@@ -60,6 +60,33 @@ export function EventChat({
     name: currentUserName,
     avatar: currentUserAvatar,
   });
+  const openMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // The per-message menu closes on an outside click or Escape, so a second tap
+  // on the "⋯" button is not needed.
+  useEffect(() => {
+    if (!openMenuId) return;
+
+    function handlePointerDown(event: MouseEvent | TouchEvent) {
+      const target = event.target as Node | null;
+      if (target && openMenuRef.current && openMenuRef.current.contains(target)) return;
+      setOpenMenuId(null);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenMenuId(null);
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuId]);
 
   useEffect(() => {
     if (nearBottomRef.current) endRef.current?.scrollIntoView({ block: "end" });
@@ -220,7 +247,7 @@ export function EventChat({
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
           <p className="text-sm font-bold text-navy">گفتگوی زنده رویداد</p>
-          <p className="text-[11px] text-ink-muted">پیام‌ها فقط برای دارندگان بلیت</p>
+          <p className="text-[11px] text-ink-muted">پیام‌ها فقط برای اعضای رویداد</p>
         </div>
 
         {notice ? (
@@ -279,11 +306,15 @@ export function EventChat({
                   </div>
 
                   {!isOwn ? (
-                    <div className="relative shrink-0">
+                    <div
+                      className="relative shrink-0"
+                      ref={openMenuId === message.id ? openMenuRef : undefined}
+                    >
                       <button
                         type="button"
                         onClick={() => setOpenMenuId(openMenuId === message.id ? null : message.id)}
                         aria-label="گزینه‌های پیام"
+                        aria-expanded={openMenuId === message.id}
                         className="flex size-8 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-navy"
                       >
                         ⋯
