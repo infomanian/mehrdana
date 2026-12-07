@@ -373,6 +373,8 @@ export type Database = {
           requester_id: string;
           receiver_id: string;
           status: ConnectionStatus;
+          requester_last_read_at: string | null;
+          receiver_last_read_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -381,6 +383,8 @@ export type Database = {
           requester_id: string;
           receiver_id: string;
           status?: ConnectionStatus;
+          requester_last_read_at?: string | null;
+          receiver_last_read_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -389,6 +393,8 @@ export type Database = {
           requester_id?: string;
           receiver_id?: string;
           status?: ConnectionStatus;
+          requester_last_read_at?: string | null;
+          receiver_last_read_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -556,6 +562,14 @@ export type Database = {
       can_message_connection: {
         Args: { p_connection_id: string };
         Returns: boolean;
+      };
+      mark_connection_read: {
+        Args: { p_connection_id: string };
+        Returns: undefined;
+      };
+      get_dm_unread_counts: {
+        Args: Record<string, never>;
+        Returns: { connection_id: string; unread_count: number }[];
       };
       get_event_attendees: {
         Args: { p_event_id: string; p_interest?: string | null; p_common?: boolean };

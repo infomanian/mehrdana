@@ -42,6 +42,21 @@ export type DmMessage = {
   sender_avatar: string | null;
 };
 
+/** One row of get_dm_unread_counts(): unread messages per conversation. */
+export type DmUnreadCount = {
+  connection_id: string;
+  unread_count: number;
+};
+
+/** Turns the RPC rows into a lookup keyed by connection id. */
+export function buildUnreadCountMap(rows: DmUnreadCount[]): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const row of rows) {
+    if (row.unread_count > 0) map[row.connection_id] = row.unread_count;
+  }
+  return map;
+}
+
 /** Connection state of a given user, as seen by the signed-in viewer. */
 export type ConnectionState =
   | { kind: "none" }

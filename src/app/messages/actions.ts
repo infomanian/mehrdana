@@ -123,8 +123,7 @@ export async function respondToRequest(
   return { ok: true };
 }
 
-/** Older direct messages for the "load older" button. */
-export async function loadOlderDmMessages(
+/** Older direct messages for the "load older" button. */export async function loadOlderDmMessages(
   connectionId: string,
   before: string,
 ): Promise<{ messages?: DmMessage[]; error?: string }> {
@@ -143,8 +142,7 @@ export async function loadOlderDmMessages(
   return { messages: (data ?? []) as DmMessage[] };
 }
 
-/** Globally blocks a DM partner (freezes the conversation). */
-export async function blockDmUser(
+/** Globally blocks a DM partner (freezes the conversation). */export async function blockDmUser(
   blockedId: string,
 ): Promise<{ ok: boolean; message?: string }> {
   if (!isUuid(blockedId)) return { ok: false, message: "شناسه کاربر معتبر نیست." };
@@ -164,4 +162,33 @@ export async function blockDmUser(
 
   revalidatePath("/messages");
   return { ok: true, message: "کاربر مسدود شد." };
+}
+
+/** Unread private messages across all conversations, for the header badge. */
+export async function getUnreadMessageCount(): Promise<number> {
+  const ctx = await context();
+  if (!ctx) return 0;
+
+  const { data, error } = await ctx.supabase.rpc("get_dm_unread_counts");
+  if (error || !data) return 0;
+
+  return (data as { unread_count: number }[]).reduce((sum, row) => sum + row.unread_count, 0);
+}
+
+/**
+ * Stamps a conversation as read for the signed-in user. Called when a thread is
+ * opened and again whenever a new message arrives while it stays open, so the
+ * badge clears without a manual refresh.
+ */
+export async function markConversationRead(connectionId: string): Promise<{ ok: boolean }> {
+  if (!isUuid(connectionId)) return { ok: false };
+
+  const ctx = await context();
+  if (!ctx) return { ok: false };
+
+  const { error } = await ctx.supabase.rpc("mark_connection_read", {
+    p_connection_id: connectionId,
+  });
+
+  return { ok: !error };
 }
