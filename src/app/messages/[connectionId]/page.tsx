@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DmThread } from "@/components/messages/DmThread";
+import { MessengerSidebar } from "@/components/messages/MessengerSidebar";
 import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { requireSession } from "@/lib/auth";
 import { MESSAGE_PAGE_SIZE } from "@/lib/chat";
-import type { DmMessage } from "@/lib/networking";
+import type { Conversation, DmMessage, IncomingRequest } from "@/lib/networking";
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
@@ -41,7 +42,7 @@ export default async function DmThreadPage({
               این گفتگو در دسترس شما نیست یا یکی از طرفین ارتباط را قطع کرده است.
             </p>
             <ButtonLink href="/messages" variant="outline" className="mt-5">
-              بازگشت به پیام‌ها
+              بازگشت به پیام‌رسان
             </ButtonLink>
           </Card>
         </Container>
@@ -49,52 +50,69 @@ export default async function DmThreadPage({
     );
   }
 
-  const [partnerResult, messagesResult, profileResult] = await Promise.all([
-    supabase.rpc("get_connection_partner", { p_connection_id: connectionId }),
-    supabase.rpc("get_direct_messages", {
-      p_connection_id: connectionId,
-      p_before: null,
-      p_limit: MESSAGE_PAGE_SIZE,
-    }),
-    supabase.from("profiles").select("full_name, avatar_url").eq("id", user.id).maybeSingle(),
-  ]);
+  const [partnerResult, messagesResult, profileResult, conversationsResult, requestsResult] =
+    await Promise.all([
+      supabase.rpc("get_connection_partner", { p_connection_id: connectionId }),
+      supabase.rpc("get_direct_messages", {
+        p_connection_id: connectionId,
+        p_before: null,
+        p_limit: MESSAGE_PAGE_SIZE,
+      }),
+      supabase.from("profiles").select("full_name, avatar_url").eq("id", user.id).maybeSingle(),
+      supabase.rpc("get_conversations"),
+      supabase.rpc("get_incoming_requests"),
+    ]);
 
   const partner = partnerResult.data?.[0] ?? null;
   const messages = (messagesResult.data ?? []) as DmMessage[];
   const profile = profileResult.data;
+  const conversations = (conversationsResult.data ?? []) as Conversation[];
+  const requests = (requestsResult.data ?? []) as IncomingRequest[];
 
   return (
     <section className="py-6 sm:py-8">
       <Container>
-        <div className="mx-auto max-w-3xl">
-          <Link
-            href="/messages"
-            className="inline-flex text-xs font-medium text-navy hover:underline"
-          >
-            بازگشت به پیام‌ها
-          </Link>
+        <div className="mx-auto max-w-6xl">
+          <div className="grid gap-4 lg:grid-cols-[20rem_1fr] lg:items-start">
+            <div className="hidden lg:block">
+              <MessengerSidebar
+                conversations={conversations}
+                requests={requests}
+                activeConnectionId={connectionId}
+              />
+            </div>
 
-          <div className="mt-2 flex items-center gap-3">
-            <Avatar
-              src={partner?.other_avatar}
-              name={partner?.other_name}
-              size={40}
-              className="size-10 shrink-0 text-sm"
-            />
-            <h1 className="truncate text-xl font-bold text-navy">
-              {partner?.other_name ?? "عضو مهر دانا"}
-            </h1>
-          </div>
+            <div className="min-w-0">
+              <Link
+                href="/messages"
+                className="inline-flex text-xs font-medium text-navy hover:underline"
+              >
+                بازگشت به پیام‌رسان
+              </Link>
 
-          <div className="mt-4">
-            <DmThread
-              connectionId={connectionId}
-              currentUserId={user.id}
-              currentUserName={profile?.full_name ?? null}
-              currentUserAvatar={profile?.avatar_url ?? null}
-              initialMessages={messages}
-              otherId={partner?.other_id ?? ""}
-            />
+              <div className="mt-2 flex items-center gap-3">
+                <Avatar
+                  src={partner?.other_avatar}
+                  name={partner?.other_name}
+                  size={40}
+                  className="size-10 shrink-0 text-sm"
+                />
+                <h1 className="truncate text-xl font-bold text-navy">
+                  {partner?.other_name ?? "عضو مهر دانا"}
+                </h1>
+              </div>
+
+              <div className="mt-4">
+                <DmThread
+                  connectionId={connectionId}
+                  currentUserId={user.id}
+                  currentUserName={profile?.full_name ?? null}
+                  currentUserAvatar={profile?.avatar_url ?? null}
+                  initialMessages={messages}
+                  otherId={partner?.other_id ?? ""}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </Container>

@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 
 import { getSessionUser } from "@/lib/auth";
 import { MESSAGE_PAGE_SIZE } from "@/lib/chat";
-import type { DmMessage } from "@/lib/networking";
+import {
+  buildConnectionStateMap,
+  type ConnectionRow,
+  type ConnectionState,
+  type DmMessage,
+} from "@/lib/networking";
 import { getServerClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/validation";
 
@@ -13,6 +18,63 @@ async function context() {
   const user = await getSessionUser();
   if (!supabase || !user) return null;
   return { supabase, user };
+}
+
+export type MemberSearchItem = {
+  id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  profession: string | null;
+  state: ConnectionState;
+};
+
+/** Escapes the characters that have a meaning inside a SQL LIKE pattern. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (match) => `\\${match}`);
+}
+
+/**
+ * Finds public members by name so a friend request can be sent from the
+ * messenger without going through an event page first. An empty query returns
+ * the newest members, which doubles as a small contact directory.
+ */
+export async function searchMembers(
+  query: string,
+): Promise<{ members: MemberSearchItem[]; error?: string }> {
+  const ctx = await context();
+  if (!ctx) return { members: [], error: "auth-required" };
+
+  const term = query.trim();
+
+  const base = ctx.supabase
+    .from("profiles")
+    .select("id, full_name, avatar_url, profession")
+    .eq("is_public", true)
+    .neq("id", ctx.user.id)
+    .not("full_name", "is", null);
+
+  const { data: profiles, error } = term
+    ? await base.ilike("full_name", `%${escapeLike(term)}%`).order("full_name").limit(20)
+    : await base.order("created_at", { ascending: false }).limit(12);
+
+  if (error) return { members: [], error: "failed" };
+
+  const { data: connections } = await ctx.supabase
+    .from("connections")
+    .select("id, requester_id, receiver_id, status")
+    .or(`requester_id.eq.${ctx.user.id},receiver_id.eq.${ctx.user.id}`);
+
+  const states = buildConnectionStateMap(
+    (connections ?? []) as unknown as ConnectionRow[],
+    ctx.user.id,
+  );
+
+  return {
+    members: (profiles ?? []).map((profile) => ({
+      ...profile,
+      state: states.get(profile.id) ?? { kind: "none" },
+    })) as MemberSearchItem[],
+  };
 }
 
 /** Sends a friend request. */

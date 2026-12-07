@@ -1,4 +1,4 @@
-import type { Json } from "@/types/database";
+import type { ConnectionStatus, Json } from "@/types/database";
 
 /** Shared networking types (imported by server pages and client components). */
 
@@ -48,3 +48,40 @@ export type ConnectionState =
   | { kind: "pending_sent" }
   | { kind: "pending_received"; connectionId: string }
   | { kind: "friends"; connectionId: string };
+
+/** A row of the `connections` table, as selected by the pages below. */
+export type ConnectionRow = {
+  id: string;
+  requester_id: string;
+  receiver_id: string;
+  status: ConnectionStatus;
+};
+
+/**
+ * Collapses the viewer's connection rows into "what is the state with this
+ * person" entries, so a profile list only needs one map lookup per card.
+ */
+export function buildConnectionStateMap(
+  connections: ConnectionRow[],
+  userId: string,
+): Map<string, ConnectionState> {
+  const states = new Map<string, ConnectionState>();
+
+  for (const connection of connections) {
+    const otherId =
+      connection.requester_id === userId ? connection.receiver_id : connection.requester_id;
+
+    if (connection.status === "accepted") {
+      states.set(otherId, { kind: "friends", connectionId: connection.id });
+    } else if (connection.status === "pending") {
+      states.set(
+        otherId,
+        connection.requester_id === userId
+          ? { kind: "pending_sent" }
+          : { kind: "pending_received", connectionId: connection.id },
+      );
+    }
+  }
+
+  return states;
+}

@@ -12,21 +12,14 @@ import { LockIcon } from "@/components/ui/icons";
 import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getEventShell, isEventId } from "@/lib/events";
-import type { Attendee, ConnectionState } from "@/lib/networking";
+import type { Attendee } from "@/lib/networking";
+import { buildConnectionStateMap, type ConnectionRow } from "@/lib/networking";
 import { getServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/cn";
-import type { ConnectionStatus } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "شرکت‌کنندگان",
   robots: { index: false, follow: false },
-};
-
-type ConnectionRow = {
-  id: string;
-  requester_id: string;
-  receiver_id: string;
-  status: ConnectionStatus;
 };
 
 function buildHref(id: string, interest: string | undefined, common: boolean): string {
@@ -135,21 +128,7 @@ export default async function EventAttendeesPage({
   const myInterests = profileResult.data?.interests ?? [];
   const connections = (connectionsResult.data ?? []) as unknown as ConnectionRow[];
 
-  const stateMap = new Map<string, ConnectionState>();
-  for (const connection of connections) {
-    const otherId =
-      connection.requester_id === user.id ? connection.receiver_id : connection.requester_id;
-
-    if (connection.status === "accepted") {
-      stateMap.set(otherId, { kind: "friends", connectionId: connection.id });
-    } else if (connection.status === "pending") {
-      if (connection.requester_id === user.id) {
-        stateMap.set(otherId, { kind: "pending_sent" });
-      } else {
-        stateMap.set(otherId, { kind: "pending_received", connectionId: connection.id });
-      }
-    }
-  }
+  const stateMap = buildConnectionStateMap(connections, user.id);
 
   return (
     <>
