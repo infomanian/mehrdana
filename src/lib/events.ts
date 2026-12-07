@@ -239,3 +239,30 @@ export async function getEventAccess(
     recording_media_url: row.recording_media_url,
   };
 }
+
+/**
+ * Whether the database grants this user access to the event (verified ticket,
+ * event speaker, admin, or the global "open event access" promo switch).
+ * A failed lookup is treated as "no access".
+ */
+export async function hasEventAccess(
+  supabase: ServerClient,
+  eventId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("has_event_access", {
+    p_event_id: eventId,
+  });
+
+  if (error) return false;
+  return Boolean(data);
+}
+
+/**
+ * Whether the temporary "open event access" switch is on. While it is on every
+ * signed-in member can join every event without a ticket.
+ */
+export async function isOpenEventAccess(supabase: ServerClient): Promise<boolean> {
+  const { data, error } = await supabase.rpc("open_event_access");
+  if (error) return false;
+  return Boolean(data);
+}

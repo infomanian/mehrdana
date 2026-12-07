@@ -20,8 +20,8 @@ export type MyEventRow = {
 };
 
 /**
- * Events the signed-in user is participating in (i.e. holds a verified ticket
- * for). Derived from the tickets table, so no separate read model is needed.
+ * Events the signed-in user can take part in: normally the ones with a verified
+ * ticket, or every event while the admin "open access" switch is on.
  */
 export function MyEventsList({ events }: { events: MyEventRow[] }) {
   if (events.length === 0) {

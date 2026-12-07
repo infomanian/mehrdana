@@ -447,6 +447,35 @@ export type Database = {
           },
         ];
       };
+      app_settings: {
+        Row: {
+          id: boolean;
+          open_event_access: boolean;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          id?: boolean;
+          open_event_access?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: boolean;
+          open_event_access?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -460,6 +489,10 @@ export type Database = {
       };
       has_event_access: {
         Args: { p_event_id: string };
+        Returns: boolean;
+      };
+      open_event_access: {
+        Args: Record<string, never>;
         Returns: boolean;
       };
       get_event_access: {

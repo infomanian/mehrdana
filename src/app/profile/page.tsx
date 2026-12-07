@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { SwitchSubmit } from "@/components/ui/SwitchSubmit";
 import { requireSession } from "@/lib/auth";
+import { isOpenEventAccess } from "@/lib/events";
 import { formatDate } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
 import type { EventStatus, Json } from "@/types/database";
@@ -34,15 +35,18 @@ const tabs: { id: TabId; label: string; href: string }[] = [
 
 type MyEventTicketRow = {
   event_id: string;
-  events: {
-    id: string;
-    title: string;
-    status: EventStatus;
-    event_date: string;
-    location_address: string | null;
-    cover_image_url: string | null;
-    categories: { name: string } | null;
-  } | null;
+  events: MyEventSourceRow | null;
+};
+
+/** An event row as read directly from the events table (open-access mode). */
+type MyEventSourceRow = {
+  id: string;
+  title: string;
+  status: EventStatus;
+  event_date: string;
+  location_address: string | null;
+  cover_image_url: string | null;
+  categories: { name: string } | null;
 };
 
 function readSocialLink(links: Json, key: string): string {
@@ -63,6 +67,10 @@ export default async function ProfilePage({
 
   const { supabase, user } = await requireSession("/profile");
 
+  // The events tab depends on the global access switch: while open access is on
+  // every event is listed, otherwise only events with a verified ticket are.
+  const openAccess = activeTab === "events" ? await isOpenEventAccess(supabase) : false;
+
   // The tab-specific request starts immediately and runs in parallel with the
   // profile lookup, so the page never makes more than two round trips.
   const ticketsPromise =
@@ -76,16 +84,24 @@ export default async function ProfilePage({
       : Promise.resolve({ data: [] as { name: string; slug: string }[], error: null });
 
   const myEventsPromise =
-    activeTab === "events"
-      ? supabase
-          .from("tickets")
-          .select(
-            "event_id, events(id, title, status, event_date, location_address, cover_image_url, categories(name))",
-          )
-          .eq("user_id", user.id)
-          .eq("status", "verified")
-          .limit(100)
-      : Promise.resolve({ data: [] as MyEventTicketRow[], error: null });
+    activeTab !== "events"
+      ? Promise.resolve({ data: [] as (MyEventTicketRow | MyEventSourceRow)[], error: null })
+      : openAccess
+        ? supabase
+            .from("events")
+            .select(
+              "id, title, status, event_date, location_address, cover_image_url, categories(name)",
+            )
+            .order("event_date", { ascending: false })
+            .limit(100)
+        : supabase
+            .from("tickets")
+            .select(
+              "event_id, events(id, title, status, event_date, location_address, cover_image_url, categories(name))",
+            )
+            .eq("user_id", user.id)
+            .eq("status", "verified")
+            .limit(100);
 
   const [profileResult, ticketsResult, categoriesResult, myEventsResult] = await Promise.all([
     supabase
@@ -125,8 +141,11 @@ export default async function ProfilePage({
   const myEvents: MyEventRow[] = [];
   {
     const seen = new Set<string>();
-    for (const row of (myEventsResult.data ?? []) as MyEventTicketRow[]) {
-      const event = row.events;
+    for (const row of (myEventsResult.data ?? []) as (
+      | MyEventTicketRow
+      | MyEventSourceRow
+    )[]) {
+      const event = openAccess ? (row as MyEventSourceRow) : (row as MyEventTicketRow).events;
       if (!event || seen.has(event.id)) continue;
       seen.add(event.id);
       myEvents.push({
@@ -282,7 +301,15 @@ export default async function ProfilePage({
                   دهید.
                 </p>
               ) : (
-                <MyEventsList events={myEvents} />
+                <div className="space-y-4">
+                  {openAccess ? (
+                    <p className="rounded-xl border border-teal/25 bg-teal/6 px-4 py-3 text-xs leading-6 text-teal-strong">
+                      در حال حاضر شرکت در همه‌ی رویدادها برای اعضای مهر دانا آزاد است؛
+                      برای ورود به هر رویداد روی آن بزنید.
+                    </p>
+                  ) : null}
+                  <MyEventsList events={myEvents} />
+                </div>
               )
             ) : (
               <>

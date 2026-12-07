@@ -18,7 +18,9 @@ import {
   getEventAccess,
   getEventDetail,
   getMyEventTickets,
+  hasEventAccess,
   isEventId,
+  isOpenEventAccess,
   type EventAccessLinks,
 } from "@/lib/events";
 import { getServerClient } from "@/lib/supabase/server";
@@ -128,8 +130,16 @@ export default async function EventDetailPage({
   if (!event) notFound();
 
   const verified = (tickets ?? []).filter((ticket) => ticket.status === "verified");
+
+  // Access is decided by the database (verified ticket, speaker, admin or the
+  // temporary open-access switch), not by the ticket list alone.
+  const [canAccess, openAccess] =
+    user && supabase
+      ? await Promise.all([hasEventAccess(supabase, id), isOpenEventAccess(supabase)])
+      : [false, false];
+
   let access: EventAccessLinks | null = null;
-  if (user && supabase && verified.length > 0) {
+  if (canAccess && supabase) {
     access = await getEventAccess(supabase, id);
   }
 
@@ -239,6 +249,8 @@ export default async function EventDetailPage({
                 event={event}
                 tickets={tickets}
                 access={access}
+                hasAccess={canAccess}
+                openAccess={openAccess}
                 isAuthenticated={Boolean(user)}
                 gateways={{
                   stripe: stripeConfig.configured,

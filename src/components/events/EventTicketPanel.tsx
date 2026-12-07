@@ -70,12 +70,18 @@ export function EventTicketPanel({
   event,
   tickets,
   access,
+  hasAccess,
+  openAccess,
   isAuthenticated,
   gateways,
 }: {
   event: EventDetailRow;
   tickets: OwnTicketRow[] | null;
   access: EventAccessLinks | null;
+  /** Decided by the database (ticket, speaker, admin or the open-access switch). */
+  hasAccess: boolean;
+  /** True while the temporary "every member can join every event" switch is on. */
+  openAccess: boolean;
   isAuthenticated: boolean;
   gateways: Gateways;
 }) {
@@ -108,91 +114,104 @@ export function EventTicketPanel({
 
   return (
     <div className="space-y-4">
-      <Card className="p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold text-navy">
-            {isPast ? "ضبط رویداد" : "بلیت رویداد"}
-          </h2>
-          {hasVerified ? <Badge tone="verified">بلیت تأییدشده</Badge> : null}
-        </div>
-
-        <div className="mt-3">
-          {isPast ? (
-            <PriceRow
-              label="دسترسی به ضبط"
-              irr={event.recording_price_irr}
-              usd={event.recording_price_usd}
-            />
-          ) : (
-            <>
-              <PriceRow
-                label="شرکت حضوری"
-                irr={event.price_in_person_irr}
-                usd={event.price_in_person_usd}
-              />
-              <PriceRow
-                label="شرکت آنلاین"
-                irr={event.price_online_irr}
-                usd={event.price_online_usd}
-              />
-            </>
-          )}
-        </div>
-
-        {!hasAnyPrice ? (
-          <p className="rounded-xl bg-canvas px-3 py-2 text-xs leading-6 text-ink-muted">
-            قیمت‌ها به‌زودی اعلام می‌شود.
+      {openAccess ? (
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-navy">شرکت در رویداد</h2>
+            <Badge tone="teal">دسترسی آزاد</Badge>
+          </div>
+          <p className="mt-3 text-xs leading-7 text-ink-muted">
+            در حال حاضر شرکت در همه‌ی رویدادها برای اعضای مهر دانا آزاد است و نیازی به
+            خرید بلیت نیست.
           </p>
-        ) : null}
+        </Card>
+      ) : (
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-navy">
+              {isPast ? "ضبط رویداد" : "بلیت رویداد"}
+            </h2>
+            {hasVerified ? <Badge tone="verified">بلیت تأییدشده</Badge> : null}
+          </div>
 
-        <div className="mt-4 border-t border-line pt-4">
-          <p className="text-xs font-bold text-navy">خرید در ایران (فیدیبو)</p>
-
-          {event.fidibo_url ? (
-            <ButtonLink
-              href={event.fidibo_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="outline"
-              size="sm"
-              className="mt-2 w-full"
-            >
-              خرید از فیدیبو
-              <ExternalLinkIcon className="size-4" />
-            </ButtonLink>
-          ) : (
-            <p className="mt-2 rounded-xl border border-dashed border-line px-3 py-2 text-xs leading-6 text-ink-muted">
-              لینک خرید فیدیبو به‌زودی اضافه می‌شود.
-            </p>
-          )}
-
-          {isAuthenticated ? (
-            <FidiboCodeForm eventId={event.id} />
-          ) : (
-            <p className="mt-2 text-[11px] leading-6 text-ink-muted">
-              برای ثبت کد بلیت فیدیبو ابتدا وارد حساب شوید.
-            </p>
-          )}
-        </div>
-
-        {checkoutOptions.length > 0 ? (
-          <div className="mt-4 border-t border-line pt-4">
-            <p className="text-xs font-bold text-navy">خرید بین‌المللی (کارت دلاری)</p>
-
-            {isAuthenticated ? (
-              <CheckoutButtons
-                eventId={event.id}
-                options={checkoutOptions}
-                gateways={gateways}
+          <div className="mt-3">
+            {isPast ? (
+              <PriceRow
+                label="دسترسی به ضبط"
+                irr={event.recording_price_irr}
+                usd={event.recording_price_usd}
               />
             ) : (
+              <>
+                <PriceRow
+                  label="شرکت حضوری"
+                  irr={event.price_in_person_irr}
+                  usd={event.price_in_person_usd}
+                />
+                <PriceRow
+                  label="شرکت آنلاین"
+                  irr={event.price_online_irr}
+                  usd={event.price_online_usd}
+                />
+              </>
+            )}
+          </div>
+
+          {!hasAnyPrice ? (
+            <p className="rounded-xl bg-canvas px-3 py-2 text-xs leading-6 text-ink-muted">
+              قیمت‌ها به‌زودی اعلام می‌شود.
+            </p>
+          ) : null}
+
+          <div className="mt-4 border-t border-line pt-4">
+            <p className="text-xs font-bold text-navy">خرید در ایران (فیدیبو)</p>
+
+            {event.fidibo_url ? (
+              <ButtonLink
+                href={event.fidibo_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outline"
+                size="sm"
+                className="mt-2 w-full"
+              >
+                خرید از فیدیبو
+                <ExternalLinkIcon className="size-4" />
+              </ButtonLink>
+            ) : (
+              <p className="mt-2 rounded-xl border border-dashed border-line px-3 py-2 text-xs leading-6 text-ink-muted">
+                لینک خرید فیدیبو به‌زودی اضافه می‌شود.
+              </p>
+            )}
+
+            {isAuthenticated ? (
+              <FidiboCodeForm eventId={event.id} />
+            ) : (
               <p className="mt-2 text-[11px] leading-6 text-ink-muted">
-                برای خرید دلاری با استرایپ یا پی‌پال وارد حساب شوید.
+                برای ثبت کد بلیت فیدیبو ابتدا وارد حساب شوید.
               </p>
             )}
           </div>
-        ) : null}
-      </Card>
+
+          {checkoutOptions.length > 0 ? (
+            <div className="mt-4 border-t border-line pt-4">
+              <p className="text-xs font-bold text-navy">خرید بین‌المللی (کارت دلاری)</p>
+
+              {isAuthenticated ? (
+                <CheckoutButtons
+                  eventId={event.id}
+                  options={checkoutOptions}
+                  gateways={gateways}
+                />
+              ) : (
+                <p className="mt-2 text-[11px] leading-6 text-ink-muted">
+                  برای خرید دلاری با استرایپ یا پی‌پال وارد حساب شوید.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </Card>
+      )}
 
       <Card className="p-5">
         <h2 className="text-sm font-bold text-navy">دسترسی شما</h2>
@@ -203,17 +222,21 @@ export function EventTicketPanel({
               <LockIcon className="size-5" />
             </span>
             <p className="mt-3 text-xs leading-7 text-ink-muted">
-              لینک پخش زنده و فایل ضبط فقط برای دارندگان بلیت تأییدشده نمایش داده
-              می‌شود. برای دیدن وضعیت بلیت خود وارد شوید.
+              لینک پخش زنده و فایل ضبط فقط برای اعضای واردشده نمایش داده می‌شود. برای
+              دیدن وضعیت دسترسی خود وارد شوید.
             </p>
             <ButtonLink href={loginHref} variant="outline" size="sm" className="mt-3">
               ورود به حساب
             </ButtonLink>
           </div>
-        ) : hasVerified ? (
+        ) : hasAccess ? (
           <div className="mt-3 space-y-3">
             <p className="text-xs leading-7 text-ink-muted">
-              بلیت‌های {verifiedTypeLabels(verified)} شما تأیید شده است.
+              {hasVerified
+                ? `بلیت‌های ${verifiedTypeLabels(verified)} شما تأیید شده است.`
+                : openAccess
+                  ? "شرکت در این رویداد برای شما آزاد است."
+                  : "دسترسی شما به این رویداد فعال است."}
             </p>
 
             <ButtonLink href={`/events/${event.id}/chat`} className="w-full" size="md">

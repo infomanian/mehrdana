@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin";
 
+import { OpenAccessSwitch } from "./OpenAccessSwitch";
+
 export const metadata: Metadata = {
   title: "داشبورد",
   robots: { index: false, follow: false },
@@ -20,7 +22,7 @@ const quickLinks = [
 export default async function AdminDashboardPage() {
   const { supabase } = await requireAdmin("/admin");
 
-  const [events, pendingTickets, openReports, users] = await Promise.all([
+  const [events, pendingTickets, openReports, users, settings] = await Promise.all([
     supabase.from("events").select("id", { count: "exact", head: true }),
     supabase
       .from("tickets")
@@ -31,7 +33,10 @@ export default async function AdminDashboardPage() {
       .select("id", { count: "exact", head: true })
       .eq("status", "open"),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("app_settings").select("open_event_access").eq("id", true).maybeSingle(),
   ]);
+
+  const openAccess = settings.data?.open_event_access ?? false;
 
   const stats = [
     { label: "رویدادها", value: events.count ?? 0, href: "/admin/events" },
@@ -69,6 +74,11 @@ export default async function AdminDashboardPage() {
             {link.label}
           </Link>
         ))}
+      </div>
+
+      <h2 className="mt-8 text-sm font-bold text-navy">تنظیمات دسترسی</h2>
+      <div className="mt-3 max-w-2xl">
+        <OpenAccessSwitch enabled={openAccess} />
       </div>
     </div>
   );
