@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { BackLink } from "@/components/ui/BackLink";
 import { requireAdmin } from "@/lib/admin";
 
 import { CategoriesManager, type CategoryRow } from "./CategoriesManager";
@@ -23,6 +24,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      <BackLink href="/admin" className="mb-3" />
       <h1 className="text-2xl font-bold text-navy">دسته‌بندی‌ها</h1>
       <p className="mt-1 text-sm leading-7 text-ink-muted">
         دسته‌بندی‌های رویدادها را اضافه یا ویرایش کنید؛ در فیلترهای سایت و فرم رویداد

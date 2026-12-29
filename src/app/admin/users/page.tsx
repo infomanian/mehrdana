@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { inputStyles } from "@/components/ui/Field";
@@ -10,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
 import type { UserRole } from "@/types/database";
 
+import { AddUserForm } from "./AddUserForm";
 import { BanButton } from "./BanButton";
 
 export const metadata: Metadata = {
@@ -53,12 +55,15 @@ export default async function AdminUsersPage({
 
   return (
     <div>
+      <BackLink href="/admin" className="mb-3" />
       <h1 className="text-2xl font-bold text-navy">کاربران</h1>
       <p className="mt-1 text-sm leading-7 text-ink-muted">
-        جستجوی کاربران و مدیریت مسدودسازی کامل (بن).
+        افزودن کاربر، جستجوی اعضا و مدیریت مسدودسازی کامل (بن).
       </p>
 
-      <form action="/admin/users" method="GET" className="mt-4 flex max-w-md gap-2">
+      <AddUserForm />
+
+      <form action="/admin/users" method="GET" className="mt-5 flex max-w-md gap-2">
         <input
           type="search"
           name="q"

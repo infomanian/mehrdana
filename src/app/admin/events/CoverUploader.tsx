@@ -35,6 +35,7 @@ export function CoverUploader({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [preview, setPreview] = useState<string | null>(null);
+  const [savedUrl, setSavedUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,6 +84,10 @@ export function CoverUploader({
       const result = await saveEventCover(eventId, path);
       if (!result.ok) throw new Error(result.message ?? "save-failed");
 
+      // Drop the blob preview once the cover is stored, so the canonical URL
+      // (not a stale local preview) is what the admin sees and carries over.
+      setSavedUrl(result.url ?? null);
+      setPreview(null);
       setMessage("تصویر کاور به‌روز شد.");
       router.refresh();
     } catch {
@@ -112,7 +117,11 @@ export function CoverUploader({
             className="aspect-[16/9] w-full rounded-xl object-cover"
           />
         ) : (
-          <EventCover src={coverUrl} className="rounded-xl" sizes="(min-width: 768px) 50vw, 100vw" />
+          <EventCover
+            src={savedUrl ?? coverUrl}
+            className="rounded-xl"
+            sizes="(min-width: 768px) 50vw, 100vw"
+          />
         )}
 
         {busy ? (

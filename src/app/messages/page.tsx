@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { MessengerSidebar } from "@/components/messages/MessengerSidebar";
+import { BackLink } from "@/components/ui/BackLink";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { ChatIcon } from "@/components/ui/icons";
@@ -29,7 +30,8 @@ export default async function MessagesPage() {
     <section className="py-6 sm:py-8">
       <Container>
         <div className="mx-auto max-w-6xl">
-          <h1 className="text-2xl font-bold text-navy">پیام‌رسان</h1>
+          <BackLink href="/" />
+          <h1 className="mt-2 text-2xl font-bold text-navy">پیام‌رسان</h1>
           <p className="mt-1 text-sm leading-7 text-ink-muted">
             یک کاربر را پیدا کنید، درخواست دوستی بفرستید و پس از پذیرش گفتگوی خصوصی
             داشته باشید.

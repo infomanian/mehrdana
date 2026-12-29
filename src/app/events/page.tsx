@@ -75,6 +75,7 @@ export default async function EventsPage({
         eyebrow="ویترین رویدادها"
         title="رویدادهای مهر دانا"
         description="رویدادهای حضوری و آنلاین را ببینید، بلیت بگیرید و با آدم‌های هم‌مسیر آشنا شوید."
+        back={{ href: "/", label: "بازگشت به صفحه اصلی" }}
       />
 
       <section className="py-10 sm:py-14">

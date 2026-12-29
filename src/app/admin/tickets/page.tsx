@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin";
@@ -76,6 +77,7 @@ export default async function AdminTicketsPage({
 
   return (
     <div>
+      <BackLink href="/admin" className="mb-3" />
       <h1 className="text-2xl font-bold text-navy">مدیریت بلیت‌ها</h1>
       <p className="mt-1 text-sm leading-7 text-ink-muted">
         بلیت‌های در انتظار را تأیید یا رد کنید.

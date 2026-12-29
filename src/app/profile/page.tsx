@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { signOutAction } from "@/app/actions";
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -171,6 +172,8 @@ export default async function ProfilePage({
     <section className="py-8 sm:py-12">
       <Container>
         <div className="mx-auto w-full max-w-4xl">
+          <BackLink href="/" className="mb-4" />
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold text-navy sm:text-3xl">پروفایل من</h1>
@@ -197,6 +200,7 @@ export default async function ProfilePage({
             <div className="p-5 sm:p-6">
               <div className="flex min-w-0 items-center gap-4 sm:gap-5">
                 <AvatarEditor
+                  key={user.id}
                   userId={user.id}
                   avatarUrl={profile.avatar_url}
                   name={profile.full_name}
@@ -338,6 +342,9 @@ function MissingProfile() {
   return (
     <section className="py-12">
       <Container>
+        <div className="mx-auto mb-4 max-w-md">
+          <BackLink href="/" />
+        </div>
         <Card className="mx-auto max-w-md p-8 text-center">
           <h1 className="text-lg font-bold text-navy">پروفایل شما پیدا نشد</h1>
           <p className="mt-2 text-sm leading-7 text-ink-muted">

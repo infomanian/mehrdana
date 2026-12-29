@@ -7,23 +7,19 @@ import type { ChangeEvent } from "react";
 import { saveAvatarPath } from "./actions";
 import { Avatar } from "@/components/ui/Avatar";
 import { PencilIcon } from "@/components/ui/icons";
+import { prepareImageForUpload } from "@/lib/image-upload";
 import { getBrowserClient } from "@/lib/supabase/client";
 
-const MAX_BYTES = 2 * 1024 * 1024;
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-
-function extensionFor(type: string): "jpg" | "png" | "webp" {
-  if (type === "image/png") return "png";
-  if (type === "image/webp") return "webp";
-  return "jpg";
-}
+const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+const AVATAR_SIZE = 512;
 
 /**
  * The profile picture doubles as the upload control: clicking it opens the file
  * picker and the picture is replaced in place, so there is no separate upload
- * box. Uploads go straight from the browser to the `avatars` bucket; storage
- * rules only allow writes inside `avatars/<own-user-id>/`, so the upload cannot
- * overwrite somebody else's picture. The server action then stores the URL.
+ * box. The chosen picture is resized and converted to JPEG in the browser (so
+ * large phone photos and HEIC files still work), uploaded straight to the
+ * `avatars` bucket inside the user's own folder, and the server action stores
+ * the resulting URL.
  */
 export function AvatarEditor({
   userId,
@@ -38,6 +34,7 @@ export function AvatarEditor({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [preview, setPreview] = useState<string | null>(null);
+  const [savedUrl, setSavedUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -62,38 +59,56 @@ export function AvatarEditor({
     setMessage(null);
     setFailed(false);
 
-    if (!ALLOWED_TYPES.includes(file.type as (typeof ALLOWED_TYPES)[number])) {
-      setMessage("فقط تصویر JPG، PNG یا WebP مجاز است.");
+    if (file.type && !file.type.startsWith("image/")) {
+      setMessage("فقط فایل تصویری مجاز است.");
       setFailed(true);
       event.target.value = "";
       return;
     }
 
-    if (file.size > MAX_BYTES) {
-      setMessage("حجم تصویر باید کمتر از ۲ مگابایت باشد.");
+    if (file.size > MAX_SOURCE_BYTES) {
+      setMessage("حجم تصویر باید کمتر از ۲۰ مگابایت باشد.");
       setFailed(true);
       event.target.value = "";
       return;
     }
 
     setBusy(true);
-    setPreview(URL.createObjectURL(file));
+
+    let prepared: Blob;
+    try {
+      prepared = await prepareImageForUpload(file, {
+        maxSize: AVATAR_SIZE,
+        square: true,
+        quality: 0.86,
+      });
+    } catch {
+      setBusy(false);
+      setFailed(true);
+      setMessage("این تصویر قابل پردازش نیست. لطفاً یک تصویر دیگر انتخاب کنید.");
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+
+    setPreview(URL.createObjectURL(prepared));
 
     try {
       const supabase = getBrowserClient();
       if (!supabase) throw new Error("supabase-not-configured");
 
-      const path = `${userId}/avatar.${extensionFor(file.type)}`;
-      const { error } = await supabase.storage.from("avatars").upload(path, file, {
+      const path = `${userId}/avatar.jpg`;
+      const { error } = await supabase.storage.from("avatars").upload(path, prepared, {
         upsert: true,
         cacheControl: "3600",
-        contentType: file.type,
+        contentType: "image/jpeg",
       });
       if (error) throw error;
 
       const result = await saveAvatarPath(path);
       if (!result.ok) throw new Error(result.message ?? "save-failed");
 
+      setSavedUrl(result.url ?? null);
+      setPreview(null);
       setMessage("تصویر پروفایل به‌روز شد.");
       router.refresh();
     } catch {
@@ -125,7 +140,11 @@ export function AvatarEditor({
             className="size-full object-cover"
           />
         ) : (
-          <Avatar src={avatarUrl} name={name} className="size-full text-xl sm:text-2xl" />
+          <Avatar
+            src={savedUrl ?? avatarUrl}
+            name={name}
+            className="size-full text-xl sm:text-2xl"
+          />
         )}
 
         <span
@@ -151,7 +170,7 @@ export function AvatarEditor({
         ref={inputRef}
         id="avatar-file"
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept="image/*"
         disabled={busy}
         onChange={handleFile}
         tabIndex={-1}

@@ -6,6 +6,7 @@ import { EventCover } from "@/components/events/EventCover";
 import { EventStatusBadge } from "@/components/events/EventStatusBadge";
 import { EventTabs } from "@/components/events/EventTabs";
 import { EventTicketPanel } from "@/components/events/EventTicketPanel";
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -152,12 +153,7 @@ export default async function EventDetailPage({
 
       <section className="border-b border-rule bg-cream-deep">
         <Container className="py-8 sm:py-10">
-          <Link
-            href="/events"
-            className="inline-flex text-xs font-medium text-ink-muted transition-colors hover:text-teal-strong hover:underline"
-          >
-            بازگشت به رویدادها
-          </Link>
+          <BackLink href="/events">بازگشت به رویدادها</BackLink>
 
           <div className="mt-5 grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-10">
             <EventCover

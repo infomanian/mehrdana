@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin";
@@ -79,9 +79,9 @@ export default async function AdminUserDetailPage({
 
   return (
     <div>
-      <Link href="/admin/users" className="text-sm font-medium text-navy hover:underline">
-        ← بازگشت به کاربران
-      </Link>
+      <BackLink href="/admin/users" className="text-sm font-medium text-navy">
+        بازگشت به کاربران
+      </BackLink>
 
       <Card className="mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center gap-4 p-5 sm:p-6">

@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import { EventStatusBadge } from "@/components/events/EventStatusBadge";
+import { BackLink } from "@/components/ui/BackLink";
 import { Container } from "@/components/ui/Container";
 import type { EventShellRow } from "@/lib/events";
 
@@ -9,12 +8,7 @@ export function EventSubHeader({ event }: { event: EventShellRow }) {
   return (
     <div className="border-b border-line bg-surface">
       <Container className="py-5">
-        <Link
-          href={`/events/${event.id}`}
-          className="inline-flex text-xs font-medium text-navy hover:underline"
-        >
-          بازگشت به توضیحات رویداد
-        </Link>
+        <BackLink href={`/events/${event.id}`}>بازگشت به توضیحات رویداد</BackLink>
 
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold text-navy sm:text-2xl">{event.title}</h1>

@@ -169,7 +169,7 @@ export async function updateEventAccess(
 export async function saveEventCover(
   eventId: string,
   path: string,
-): Promise<{ ok: boolean; message?: string }> {
+): Promise<{ ok: boolean; message?: string; url?: string }> {
   const { supabase } = await requireAdmin(`/admin/events/${eventId}`);
 
   if (!isEventCoverPath(eventId, path)) {
@@ -194,5 +194,5 @@ export async function saveEventCover(
   }
 
   revalidateEvent(eventId);
-  return { ok: true };
+  return { ok: true, url: versioned };
 }

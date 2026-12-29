@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { BackLink } from "@/components/ui/BackLink";
 import { requireAdmin } from "@/lib/admin";
 import { listCategories, listSpeakers } from "@/lib/events";
 
@@ -34,6 +35,9 @@ export default async function NewEventPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      <BackLink href="/admin/events" className="mb-3">
+        بازگشت به رویدادها
+      </BackLink>
       <h1 className="text-2xl font-bold text-navy">ساخت رویداد جدید</h1>
       <p className="mt-1 text-sm leading-7 text-ink-muted">
         پس از ساخت، تصویر کاور و لینک‌های اختصاصی را از صفحه ویرایش اضافه کنید.

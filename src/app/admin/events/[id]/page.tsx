@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EventStatusBadge } from "@/components/events/EventStatusBadge";
+import { BackLink } from "@/components/ui/BackLink";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin";
 import { toTehranDateTimeInput } from "@/lib/format";
@@ -80,6 +81,10 @@ export default async function EditEventPage({
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
+      <BackLink href="/admin/events" className="mb-1">
+        بازگشت به رویدادها
+      </BackLink>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -98,6 +103,7 @@ export default async function EditEventPage({
       </div>
 
       <EventForm
+        key={`event-form-${id}`}
         mode="edit"
         eventId={id}
         defaults={defaults}
@@ -109,8 +115,9 @@ export default async function EditEventPage({
       />
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <CoverUploader eventId={id} coverUrl={event.cover_image_url} />
+        <CoverUploader key={`cover-${id}`} eventId={id} coverUrl={event.cover_image_url} />
         <EventAccessForm
+          key={`access-${id}`}
           eventId={id}
           skyroomLink={access?.skyroom_link ?? ""}
           recordingUrl={access?.recording_media_url ?? ""}
@@ -118,7 +125,7 @@ export default async function EditEventPage({
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <FidiboCodesForm eventId={id} />
+        <FidiboCodesForm key={`codes-${id}`} eventId={id} />
 
         <Card className="p-5 sm:p-6">
           <h2 className="text-base font-bold text-navy">کدهای ثبت‌شده ({codes.length})</h2>

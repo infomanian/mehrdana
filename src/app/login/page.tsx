@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -30,6 +31,8 @@ export default async function LoginPage({
   return (
     <section className="py-10 sm:py-16">
       <div className="mx-auto w-full max-w-md px-4 sm:px-6">
+        <BackLink href="/" className="mb-5" />
+
         <div className="text-center">
           <Badge tone="verified">ورود امن بدون رمز عبور</Badge>
           <h1 className="mt-4 text-2xl font-bold text-navy sm:text-3xl">

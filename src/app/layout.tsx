@@ -5,6 +5,7 @@ import "@fontsource-variable/noto-naskh-arabic";
 import "./globals.css";
 
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { NavigationTracker } from "@/components/layout/NavigationTracker";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
@@ -109,6 +110,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
         <MobileTabBar />
         <ServiceWorkerRegistrar />
+        <NavigationTracker />
       </body>
     </html>
   );

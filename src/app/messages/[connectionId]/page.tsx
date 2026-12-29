@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { DmThread } from "@/components/messages/DmThread";
 import { MessengerSidebar } from "@/components/messages/MessengerSidebar";
 import { Avatar } from "@/components/ui/Avatar";
+import { BackLink } from "@/components/ui/BackLink";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -92,23 +93,38 @@ export default async function DmThreadPage({
             </div>
 
             <div className="min-w-0">
-              <Link
-                href="/messages"
-                className="inline-flex text-xs font-medium text-navy hover:underline"
-              >
-                بازگشت به پیام‌رسان
-              </Link>
+              <BackLink href="/messages">بازگشت به پیام‌رسان</BackLink>
 
               <div className="mt-2 flex items-center gap-3">
-                <Avatar
-                  src={partner?.other_avatar}
-                  name={partner?.other_name}
-                  size={40}
-                  className="size-10 shrink-0 text-sm"
-                />
-                <h1 className="truncate text-xl font-bold text-navy">
-                  {partner?.other_name ?? "عضو مهر دانا"}
-                </h1>
+                {partner?.other_id ? (
+                  <Link
+                    href={`/members/${partner.other_id}`}
+                    className="group flex min-w-0 items-center gap-3"
+                    title="مشاهده پروفایل"
+                  >
+                    <Avatar
+                      src={partner.other_avatar}
+                      name={partner.other_name}
+                      size={40}
+                      className="size-10 shrink-0 text-sm"
+                    />
+                    <h1 className="truncate text-xl font-bold text-navy transition-colors group-hover:text-teal-strong group-hover:underline">
+                      {partner.other_name ?? "عضو مهر دانا"}
+                    </h1>
+                  </Link>
+                ) : (
+                  <>
+                    <Avatar
+                      src={partner?.other_avatar}
+                      name={partner?.other_name}
+                      size={40}
+                      className="size-10 shrink-0 text-sm"
+                    />
+                    <h1 className="truncate text-xl font-bold text-navy">
+                      {partner?.other_name ?? "عضو مهر دانا"}
+                    </h1>
+                  </>
+                )}
               </div>
 
               <div className="mt-4">

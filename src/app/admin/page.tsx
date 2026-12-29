@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { BackLink } from "@/components/ui/BackLink";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin";
 
@@ -47,6 +48,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div>
+      <BackLink href="/" className="mb-3" />
       <h1 className="text-2xl font-bold text-navy">داشبورد مدیریت</h1>
       <p className="mt-1 text-sm leading-7 text-ink-muted">
         نمای کلی و دسترسی سریع به بخش‌های مدیریت.

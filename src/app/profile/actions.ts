@@ -67,7 +67,7 @@ const AVATAR_PATH = /^[0-9a-f-]{36}\/avatar\.(jpg|png|webp)$/;
  */
 export async function saveAvatarPath(
   path: string,
-): Promise<{ ok: boolean; message?: string }> {
+): Promise<{ ok: boolean; message?: string; url?: string }> {
   const { supabase, user } = await requireSession("/profile");
 
   if (!AVATAR_PATH.test(path) || !path.startsWith(`${user.id}/`)) {
@@ -88,5 +88,5 @@ export async function saveAvatarPath(
   if (error) return { ok: false, message: "ذخیره تصویر انجام نشد. دوباره تلاش کنید." };
 
   revalidatePath("/profile");
-  return { ok: true };
+  return { ok: true, url: versioned };
 }

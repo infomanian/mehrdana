@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EventStatusBadge } from "@/components/events/EventStatusBadge";
+import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -38,6 +39,8 @@ export default async function AdminEventsPage() {
 
   return (
     <div>
+      <BackLink href="/admin" className="mb-3" />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy">مدیریت رویدادها</h1>
