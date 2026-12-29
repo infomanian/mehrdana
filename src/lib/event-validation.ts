@@ -1,16 +1,16 @@
 import { normalizeDigits, isUuid, type FieldErrors } from "@/lib/validation";
 import { parseTehranDateTimeInput } from "@/lib/format";
-import type { EventStatus } from "@/types/database";
+import type { EventPersonRole, EventStatus } from "@/types/database";
 
 const MAX_TOMAN = 99_999_999_999;
 const MAX_USD = 99_999_999.99;
 const MAX_URL_LENGTH = 1000;
+const MAX_PEOPLE_PER_ROLE = 30;
 
 export type EventWriteInput = {
   title: string;
   description: string | null;
   category_id: string | null;
-  speaker_id: string | null;
   status: EventStatus;
   event_date: string;
   location_address: string | null;
@@ -22,6 +22,17 @@ export type EventWriteInput = {
   recording_price_irr: number | null;
   recording_price_usd: number | null;
 };
+
+export type EventPersonInput = {
+  profile_id: string;
+  role: EventPersonRole;
+};
+
+const PEOPLE_FIELDS: readonly { role: EventPersonRole; key: string; label: string }[] = [
+  { role: "speaker", key: "speaker_ids", label: "سخنران" },
+  { role: "instructor", key: "instructor_ids", label: "مدرس" },
+  { role: "facilitator", key: "facilitator_ids", label: "تسهیلگر" },
+];
 
 export type EventAccessInput = {
   skyroom_link: string | null;
@@ -153,11 +164,6 @@ export function parseEventForm(formData: FormData): {
     errors.category_id = "دسته‌بندی انتخاب‌شده معتبر نیست.";
   }
 
-  const speakerId = text(formData.get("speaker_id"));
-  if (speakerId && !isUuid(speakerId)) {
-    errors.speaker_id = "سخنران انتخاب‌شده معتبر نیست.";
-  }
-
   const statusRaw = text(formData.get("status"));
   const status: EventStatus =
     statusRaw === "live" || statusRaw === "past" ? statusRaw : "upcoming";
@@ -226,7 +232,6 @@ export function parseEventForm(formData: FormData): {
       title,
       description,
       category_id: categoryId || null,
-      speaker_id: speakerId || null,
       status,
       event_date: eventDate.toISOString(),
       location_address: location,
@@ -240,6 +245,47 @@ export function parseEventForm(formData: FormData): {
     },
     errors,
   };
+}
+
+/**
+ * Reads the multi-person role pickers. Hidden inputs use the same name for
+ * every chosen user (`speaker_ids`, `instructor_ids`, `facilitator_ids`).
+ * Any user can hold any role, and one user may hold more than one role on the
+ * same event; duplicates within a single role are ignored.
+ */
+export function parseEventPeople(formData: FormData): {
+  data: EventPersonInput[];
+  errors: FieldErrors;
+} {
+  const errors: FieldErrors = {};
+  const rows: EventPersonInput[] = [];
+  const seen = new Set<string>();
+
+  for (const { role, key, label } of PEOPLE_FIELDS) {
+    const rawIds = formData
+      .getAll(key)
+      .map((value) => text(value))
+      .filter(Boolean);
+
+    if (rawIds.length > MAX_PEOPLE_PER_ROLE) {
+      errors[key] = `برای هر نقش حداکثر ${MAX_PEOPLE_PER_ROLE} نفر می‌توان انتخاب کرد.`;
+      continue;
+    }
+
+    for (const id of rawIds) {
+      if (!isUuid(id)) {
+        errors[key] = `${label} انتخاب‌شده معتبر نیست.`;
+        continue;
+      }
+
+      const dedupeKey = `${role}:${id}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      rows.push({ profile_id: id, role });
+    }
+  }
+
+  return { data: rows, errors };
 }
 
 export function parseEventAccessForm(formData: FormData): {

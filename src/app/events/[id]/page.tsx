@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { EventCover } from "@/components/events/EventCover";
 import { EventStatusBadge } from "@/components/events/EventStatusBadge";
 import { EventTabs } from "@/components/events/EventTabs";
+import { EventTeam } from "@/components/events/EventTeam";
 import { EventTicketPanel } from "@/components/events/EventTicketPanel";
 import { BackLink } from "@/components/ui/BackLink";
 import { Badge } from "@/components/ui/Badge";
@@ -68,6 +69,20 @@ function eventJsonLd(event: NonNullable<Awaited<ReturnType<typeof getEventDetail
   const hasLocation = Boolean(event.location_address);
   const hasOnline = event.price_online_irr !== null || event.price_online_usd !== null;
 
+  const seenPerformers = new Set<string>();
+  const performers = (event.event_people ?? [])
+    .filter((person) => {
+      const name = person.profiles?.full_name;
+      if (!name || seenPerformers.has(person.profile_id)) return false;
+      seenPerformers.add(person.profile_id);
+      return true;
+    })
+    .map((person) => ({
+      "@type": "Person",
+      name: person.profiles?.full_name,
+      ...(person.profiles?.profession ? { jobTitle: person.profiles.profession } : {}),
+    }));
+
   return {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -75,6 +90,7 @@ function eventJsonLd(event: NonNullable<Awaited<ReturnType<typeof getEventDetail
     startDate: event.event_date,
     description: event.description ?? undefined,
     ...(event.cover_image_url ? { image: [event.cover_image_url] } : {}),
+    ...(performers.length > 0 ? { performer: performers } : {}),
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: hasLocation
       ? hasOnline
@@ -227,18 +243,22 @@ export default async function EventDetailPage({
       <section className="py-8 sm:py-10">
         <Container>
           <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
-            <Card className="p-5 sm:p-6">
-              <h2 className="text-base font-bold text-navy">درباره رویداد</h2>
-              {event.description ? (
-                <p className="mt-3 whitespace-pre-line text-sm leading-8 text-ink">
-                  {event.description}
-                </p>
-              ) : (
-                <p className="mt-3 text-sm leading-8 text-ink-muted">
-                  توضیحی برای این رویداد ثبت نشده است.
-                </p>
-              )}
-            </Card>
+            <div className="space-y-6">
+              <Card className="p-5 sm:p-6">
+                <h2 className="text-base font-bold text-navy">درباره رویداد</h2>
+                {event.description ? (
+                  <p className="mt-3 whitespace-pre-line text-sm leading-8 text-ink">
+                    {event.description}
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm leading-8 text-ink-muted">
+                    توضیحی برای این رویداد ثبت نشده است.
+                  </p>
+                )}
+              </Card>
+
+              <EventTeam people={event.event_people} />
+            </div>
 
             <div className="space-y-4 lg:sticky lg:top-32">
               <EventTicketPanel

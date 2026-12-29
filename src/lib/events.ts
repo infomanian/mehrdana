@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import type { EventPersonRow } from "@/lib/event-people";
 import { getServerClient, type ServerClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/validation";
 import type { EventStatus, TicketStatus, TicketType } from "@/types/database";
@@ -19,12 +20,6 @@ export type CategoryOption = {
   slug: string;
 };
 
-export type EventSpeakerSummary = {
-  full_name: string | null;
-  avatar_url: string | null;
-  profession: string | null;
-};
-
 export type EventCardRow = {
   id: string;
   title: string;
@@ -40,13 +35,12 @@ export type EventCardRow = {
   recording_price_irr: number | null;
   recording_price_usd: number | null;
   categories: EventCategorySummary | null;
-  profiles: EventSpeakerSummary | null;
+  event_people: EventPersonRow[] | null;
 };
 
 export type EventDetailRow = EventCardRow & {
   description: string | null;
   category_id: string | null;
-  speaker_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -86,13 +80,13 @@ const CARD_FIELDS = [
   "recording_price_usd",
 ].join(", ");
 
-const CARD_RELATIONS = "categories(name, slug), profiles(full_name, avatar_url, profession)";
+const CARD_RELATIONS =
+  "categories(name, slug), event_people(role, profile_id, created_at, profiles(full_name, avatar_url, profession))";
 
 const DETAIL_FIELDS = [
   CARD_FIELDS,
   "description",
   "category_id",
-  "speaker_id",
   "created_at",
   "updated_at",
 ].join(", ");
@@ -155,7 +149,11 @@ export const listCategories = cache(async (): Promise<CategoryOption[]> => {
   return data ?? [];
 });
 
-export const listSpeakers = cache(
+/**
+ * Every user, for the event team pickers. Deliberately unfiltered: an admin
+ * may assign any member as speaker, instructor or facilitator.
+ */
+export const listEventPeopleOptions = cache(
   async (): Promise<
     { id: string; full_name: string | null; avatar_url: string | null; profession: string | null }[]
   > => {
@@ -165,10 +163,9 @@ export const listSpeakers = cache(
     const { data, error } = await supabase
       .from("profiles")
       .select("id, full_name, avatar_url, profession")
-      .eq("role", "speaker")
       .order("full_name");
 
-    if (error) throw new Error("speakers-unavailable");
+    if (error) throw new Error("profiles-unavailable");
     return data ?? [];
   },
 );

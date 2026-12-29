@@ -81,7 +81,7 @@ Suggested "Magic Link" / "Confirm signup" body (user-facing copy, Persian):
 - `title` (text)
 - `description` (text)
 - `category_id` (uuid, FK -> `categories.id`)
-- `speaker_id` (uuid, FK -> `profiles.id`)
+- `speaker_id` (uuid, FK -> `profiles.id`; legacy single speaker, superseded by `event_people`)
 - `status` (enum: `'upcoming'`, `'live'`, `'past'`)
 - `event_date` (timestamptz)
 - `location_address` (text, nullable for online-only)
@@ -95,6 +95,14 @@ Suggested "Magic Link" / "Confirm signup" body (user-facing copy, Persian):
 - `recording_price_usd` (numeric)
 - `recording_media_url` (text, protected audio/video URL for past events)
 - `cover_image_url` (text)
+
+### `event_people` (Event team: multiple people per role)
+- `id` (uuid, PK)
+- `event_id` (uuid, FK -> `events.id`)
+- `profile_id` (uuid, FK -> `profiles.id`; any user, not limited to a profile role)
+- `role` (enum: `'speaker'`, `'instructor'`, `'facilitator'`)
+- unique `(event_id, profile_id, role)`; an event can have several speakers, instructors and facilitators, and one user may hold more than one role.
+- Event team members get the same event access (chat, live link, recording) as a speaker.
 
 ### `tickets`
 - `id` (uuid, PK)

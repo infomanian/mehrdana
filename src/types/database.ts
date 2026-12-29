@@ -19,6 +19,7 @@ export type CurrencyCode = "IRR" | "USD";
 export type TicketStatus = "pending" | "verified" | "rejected";
 export type ReportStatus = "open" | "resolved";
 export type ConnectionStatus = "pending" | "accepted" | "rejected";
+export type EventPersonRole = "speaker" | "instructor" | "facilitator";
 
 export type Database = {
   public: {
@@ -167,6 +168,45 @@ export type Database = {
           {
             foreignKeyName: "events_speaker_id_fkey";
             columns: ["speaker_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      event_people: {
+        Row: {
+          id: string;
+          event_id: string;
+          profile_id: string;
+          role: EventPersonRole;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          profile_id: string;
+          role: EventPersonRole;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          profile_id?: string;
+          role?: EventPersonRole;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_people_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_people_profile_id_fkey";
+            columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -637,6 +677,7 @@ export type Database = {
       ticket_status: TicketStatus;
       report_status: ReportStatus;
       connection_status: ConnectionStatus;
+      event_person_role: EventPersonRole;
     };
     CompositeTypes: { [_ in never]: never };
   };

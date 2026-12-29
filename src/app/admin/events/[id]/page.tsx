@@ -7,7 +7,7 @@ import { BackLink } from "@/components/ui/BackLink";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/admin";
 import { toTehranDateTimeInput } from "@/lib/format";
-import { getEventDetail, listCategories, listSpeakers } from "@/lib/events";
+import { getEventDetail, listCategories, listEventPeopleOptions } from "@/lib/events";
 import { ticketTypeLabels } from "@/lib/labels";
 import { isUuid } from "@/lib/validation";
 
@@ -39,10 +39,10 @@ export default async function EditEventPage({
 
   const { supabase } = await requireAdmin(`/admin/events/${id}`);
 
-  const [event, categories, speakers, accessResult, codesResult] = await Promise.all([
+  const [event, categories, people, accessResult, codesResult] = await Promise.all([
     getEventDetail(id),
     listCategories(),
-    listSpeakers(),
+    listEventPeopleOptions(),
     supabase
       .from("event_access")
       .select("skyroom_link, recording_media_url")
@@ -62,11 +62,24 @@ export default async function EditEventPage({
 
   const access = accessResult.data;
   const codes = codesResult.data ?? [];
+
+  const peopleDefaults: EventFormDefaults["people"] = {
+    speaker: [],
+    instructor: [],
+    facilitator: [],
+  };
+  const eventPeople = [...(event.event_people ?? [])].sort((a, b) =>
+    (a.created_at ?? "").localeCompare(b.created_at ?? ""),
+  );
+  for (const person of eventPeople) {
+    peopleDefaults[person.role].push(person.profile_id);
+  }
+
   const defaults: EventFormDefaults = {
     title: event.title,
     description: event.description ?? "",
     category_id: event.category_id ?? "",
-    speaker_id: event.speaker_id ?? "",
+    people: peopleDefaults,
     status: event.status,
     event_date: toTehranDateTimeInput(event.event_date),
     location_address: event.location_address ?? "",
@@ -108,9 +121,10 @@ export default async function EditEventPage({
         eventId={id}
         defaults={defaults}
         categories={categories.map((category) => ({ id: category.id, label: category.name }))}
-        speakers={speakers.map((speaker) => ({
-          id: speaker.id,
-          label: speaker.full_name ?? "سخنران",
+        peopleOptions={people.map((member) => ({
+          id: member.id,
+          label: member.full_name ?? "عضو مهر دانا",
+          meta: member.profession ?? undefined,
         }))}
       />
 

@@ -1,4 +1,3 @@
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -291,27 +290,6 @@ export function EventTicketPanel({
           </div>
         )}
       </Card>
-
-      {event.profiles ? (
-        <Card className="p-5">
-          <h2 className="text-sm font-bold text-navy">سخنران</h2>
-          <div className="mt-3 flex items-center gap-3">
-            <Avatar
-              src={event.profiles.avatar_url}
-              name={event.profiles.full_name}
-              className="size-12 shrink-0 text-base"
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-navy">
-                {event.profiles.full_name ?? "سخنران مهر دانا"}
-              </p>
-              {event.profiles.profession ? (
-                <p className="truncate text-xs text-ink-muted">{event.profiles.profession}</p>
-              ) : null}
-            </div>
-          </div>
-        </Card>
-      ) : null}
     </div>
   );
 }

@@ -8,13 +8,16 @@ import { Card } from "@/components/ui/Card";
 import { CalendarIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { eventModes, startingPrice } from "@/lib/event-display";
+import { eventRoleLabels, primaryEventPerson } from "@/lib/event-people";
 import { formatEventDate } from "@/lib/format";
 import type { EventCardRow } from "@/lib/events";
 
 export function EventCard({ event }: { event: EventCardRow }) {
   const modes = eventModes(event);
   const price = startingPrice(event);
-  const speakerName = event.profiles?.full_name ?? "سخنران مهر دانا";
+  const lead = primaryEventPerson(event.event_people);
+  const leadName = lead?.profiles?.full_name ?? "تیم مهر دانا";
+  const leadSubtitle = lead?.profiles?.profession ?? (lead ? eventRoleLabels[lead.role] : null);
 
   return (
     <Card interactive className="h-full overflow-hidden">
@@ -51,16 +54,14 @@ export function EventCard({ event }: { event: EventCardRow }) {
           <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-4">
             <div className="flex min-w-0 items-center gap-2">
               <Avatar
-                src={event.profiles?.avatar_url}
-                name={speakerName}
+                src={lead?.profiles?.avatar_url}
+                name={lead?.profiles?.full_name}
                 className="size-8 shrink-0 text-xs"
               />
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-navy">{speakerName}</p>
-                {event.profiles?.profession ? (
-                  <p className="truncate text-[11px] text-ink-muted">
-                    {event.profiles.profession}
-                  </p>
+                <p className="truncate text-xs font-medium text-navy">{leadName}</p>
+                {leadSubtitle ? (
+                  <p className="truncate text-[11px] text-ink-muted">{leadSubtitle}</p>
                 ) : null}
               </div>
             </div>

@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { requireAdmin } from "@/lib/admin";
+import { requireAdmin, type AdminContext } from "@/lib/admin";
 import {
   formUuid,
   isEventCoverPath,
   parseEventAccessForm,
   parseEventForm,
+  parseEventPeople,
+  type EventPersonInput,
 } from "@/lib/event-validation";
 
 import type { EventActionState } from "./state";
@@ -78,15 +80,72 @@ export async function addFidiboCodes(
   return { ok: true, message: `${codes.length} کد ثبت شد. کدهای تکراری نادیده گرفته شد.` };
 }
 
+/**
+ * Reconciles the event's team with the submitted form state. New rows are
+ * inserted before removed rows are deleted, so a bad user id never wipes the
+ * existing team.
+ */
+async function saveEventPeople(
+  supabase: AdminContext["supabase"],
+  eventId: string,
+  people: EventPersonInput[],
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { data: existing, error: readError } = await supabase
+    .from("event_people")
+    .select("id, profile_id, role")
+    .eq("event_id", eventId);
+
+  if (readError) return { ok: false, message: GENERIC_ERROR };
+
+  const existingRows = existing ?? [];
+  const existingKeys = new Set(
+    existingRows.map((row) => `${row.role}:${row.profile_id}`),
+  );
+  const desiredKeys = new Set(people.map((person) => `${person.role}:${person.profile_id}`));
+
+  const toInsert = people
+    .filter((person) => !existingKeys.has(`${person.role}:${person.profile_id}`))
+    .map((person) => ({
+      event_id: eventId,
+      profile_id: person.profile_id,
+      role: person.role,
+    }));
+  const toDelete = existingRows
+    .filter((row) => !desiredKeys.has(`${row.role}:${row.profile_id}`))
+    .map((row) => row.id);
+
+  if (toInsert.length > 0) {
+    const { error } = await supabase.from("event_people").insert(toInsert);
+    if (error) {
+      return {
+        ok: false,
+        message:
+          error.code === "23503"
+            ? "یکی از کاربران انتخاب‌شده دیگر وجود ندارد."
+            : GENERIC_ERROR,
+      };
+    }
+  }
+
+  if (toDelete.length > 0) {
+    const { error } = await supabase.from("event_people").delete().in("id", toDelete);
+    if (error) return { ok: false, message: GENERIC_ERROR };
+  }
+
+  return { ok: true };
+}
+
 export async function createEvent(
   _previous: EventActionState,
   formData: FormData,
 ): Promise<EventActionState> {
   const { supabase } = await requireAdmin("/admin/events/new");
   const { data, errors } = parseEventForm(formData);
+  const peopleResult = parseEventPeople(formData);
+  const fieldErrors = { ...errors, ...peopleResult.errors };
 
-  if (!data) {
-    return { errors, message: "لطفاً موارد مشخص‌شده را اصلاح کنید." };
+  if (!data || Object.keys(fieldErrors).length > 0) {
+    return { errors: fieldErrors, message: "لطفاً موارد مشخص‌شده را اصلاح کنید." };
   }
 
   const { data: created, error } = await supabase
@@ -99,9 +158,18 @@ export async function createEvent(
     return {
       message:
         error?.code === "23503"
-          ? "دسته‌بندی یا سخنران انتخاب‌شده دیگر وجود ندارد."
+          ? "دسته‌بندی انتخاب‌شده دیگر وجود ندارد."
           : GENERIC_ERROR,
     };
+  }
+
+  if (peopleResult.data.length > 0) {
+    const saved = await saveEventPeople(supabase, created.id, peopleResult.data);
+    if (!saved.ok) {
+      // Do not leave a half-created event behind when its team could not be saved.
+      await supabase.from("events").delete().eq("id", created.id);
+      return { message: saved.message };
+    }
   }
 
   revalidateEvent(created.id);
@@ -117,9 +185,11 @@ export async function updateEvent(
 
   const { supabase } = await requireAdmin(`/admin/events/${id}`);
   const { data, errors } = parseEventForm(formData);
+  const peopleResult = parseEventPeople(formData);
+  const fieldErrors = { ...errors, ...peopleResult.errors };
 
-  if (!data) {
-    return { errors, message: "لطفاً موارد مشخص‌شده را اصلاح کنید." };
+  if (!data || Object.keys(fieldErrors).length > 0) {
+    return { errors: fieldErrors, message: "لطفاً موارد مشخص‌شده را اصلاح کنید." };
   }
 
   const { error } = await supabase.from("events").update(data).eq("id", id);
@@ -128,9 +198,15 @@ export async function updateEvent(
     return {
       message:
         error.code === "23503"
-          ? "دسته‌بندی یا سخنران انتخاب‌شده دیگر وجود ندارد."
+          ? "دسته‌بندی انتخاب‌شده دیگر وجود ندارد."
           : GENERIC_ERROR,
     };
+  }
+
+  const saved = await saveEventPeople(supabase, id, peopleResult.data);
+  if (!saved.ok) {
+    revalidateEvent(id);
+    return { message: saved.message };
   }
 
   revalidateEvent(id);

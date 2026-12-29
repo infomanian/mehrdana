@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { BackLink } from "@/components/ui/BackLink";
 import { requireAdmin } from "@/lib/admin";
-import { listCategories, listSpeakers } from "@/lib/events";
+import { listCategories, listEventPeopleOptions } from "@/lib/events";
 
 import { EventForm, type EventFormDefaults } from "../EventForm";
 
@@ -15,7 +15,7 @@ const emptyDefaults: EventFormDefaults = {
   title: "",
   description: "",
   category_id: "",
-  speaker_id: "",
+  people: { speaker: [], instructor: [], facilitator: [] },
   status: "upcoming",
   event_date: "",
   location_address: "",
@@ -31,7 +31,7 @@ const emptyDefaults: EventFormDefaults = {
 export default async function NewEventPage() {
   await requireAdmin("/admin/events/new");
 
-  const [categories, speakers] = await Promise.all([listCategories(), listSpeakers()]);
+  const [categories, people] = await Promise.all([listCategories(), listEventPeopleOptions()]);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -51,9 +51,10 @@ export default async function NewEventPage() {
             id: category.id,
             label: category.name,
           }))}
-          speakers={speakers.map((speaker) => ({
-            id: speaker.id,
-            label: speaker.full_name ?? "سخنران",
+          peopleOptions={people.map((member) => ({
+            id: member.id,
+            label: member.full_name ?? "عضو مهر دانا",
+            meta: member.profession ?? undefined,
           }))}
         />
       </div>
